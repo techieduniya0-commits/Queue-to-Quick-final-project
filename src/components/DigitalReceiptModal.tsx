@@ -253,7 +253,7 @@ export const DigitalReceiptModal: React.FC<DigitalReceiptProps> = ({ order, onCl
                     <img
                       src={it.image}
                       alt={it.name}
-                      className="w-8 h-8 rounded-lg object-cover border border-gray-200 shrink-0"
+                      className="w-9 h-9 rounded-lg object-contain bg-amber-50/60 p-0.5 border border-gray-200 shrink-0 select-none"
                     />
                     <div>
                       <div className="flex items-center gap-1.5 font-bold text-gray-900">

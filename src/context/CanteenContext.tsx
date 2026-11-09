@@ -121,13 +121,27 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Floating food characters toggle
   const [floatingFoodsEnabled, setFloatingFoodsEnabled] = useState(true);
 
+  // Helper to sanitize any legacy /src/assets/ image paths to /assets/
+  const sanitizeOrderImages = (orderList: Order[]): Order[] => {
+    const itemImageMap = new Map(INITIAL_MENU_ITEMS.map((m) => [m.id, m.image]));
+    return orderList.map((ord) => ({
+      ...ord,
+      items: ord.items.map((it) => ({
+        ...it,
+        image: itemImageMap.get(it.menuItemId) || (it.image ? it.image.replace(/^\/src\/assets\//, '/assets/') : it.image),
+      })),
+    }));
+  };
+
   // Orders List
   const [orders, setOrders] = useState<Order[]>(() => {
     try {
       const saved = localStorage.getItem(ORDERS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return sanitizeOrderImages(parsed);
+        }
       }
       return INITIAL_ORDERS;
     } catch {

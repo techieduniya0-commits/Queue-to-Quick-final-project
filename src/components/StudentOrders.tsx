@@ -236,7 +236,7 @@ export const StudentOrders: React.FC = () => {
                         <img
                           src={it.image}
                           alt={it.name}
-                          className="w-7 h-7 rounded-lg object-cover"
+                          className="w-7 h-7 rounded-lg object-contain bg-amber-50/60 p-0.5 border border-gray-100"
                         />
                         <span className="font-bold text-red-700">{it.quantity}x</span>
                         <span className="font-medium text-gray-800">{it.name}</span>

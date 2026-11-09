@@ -28,7 +28,8 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const entitiesRef = useRef<FoodEntity[]>([]);
   const animFrameRef = useRef<number | null>(null);
-  const [, setTick] = useState(0);
+  const itemElementsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const viewportRef = useRef({ w: 1200, h: 800 });
 
   useEffect(() => {
     // Check system reduced motion setting
@@ -40,12 +41,27 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
     return () => mediaQuery.removeEventListener('change', listener);
   }, []);
 
+  // Track window size without querying inside the 60/120Hz animation frame
   useEffect(() => {
-    // Initialize entities with different positions, speeds, and directions
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    const baseSize = isMobile ? 54 : 76;
-    const w = typeof window !== 'undefined' ? window.innerWidth : 1200;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const updateDimensions = () => {
+      viewportRef.current = {
+        w: window.innerWidth || document.documentElement.clientWidth || 1200,
+        h: window.innerHeight || document.documentElement.clientHeight || 800,
+      };
+    };
+
+    updateDimensions();
+    window.addEventListener('resize', updateDimensions, { passive: true });
+    return () => window.removeEventListener('resize', updateDimensions);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const w = viewportRef.current.w;
+    const h = viewportRef.current.h;
+    const isMobile = w < 768;
+    const baseSize = isMobile ? 54 : 74;
 
     entitiesRef.current = [
       {
@@ -54,10 +70,10 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
         type: 'burger',
         x: Math.max(20, w * 0.12),
         y: Math.max(40, h * 0.2),
-        vx: 0.65,
-        vy: 0.52,
+        vx: 0.62,
+        vy: 0.48,
         angle: 4,
-        vRot: 0.22,
+        vRot: 0.18,
         size: baseSize,
       },
       {
@@ -66,10 +82,10 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
         type: 'dosa',
         x: Math.max(40, w * 0.78),
         y: Math.max(60, h * 0.25),
-        vx: -0.58,
-        vy: 0.68,
+        vx: -0.54,
+        vy: 0.62,
         angle: -8,
-        vRot: -0.18,
+        vRot: -0.15,
         size: baseSize * 1.05,
       },
       {
@@ -78,10 +94,10 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
         type: 'samosa',
         x: Math.max(30, w * 0.25),
         y: Math.max(100, h * 0.72),
-        vx: 0.72,
-        vy: -0.48,
+        vx: 0.68,
+        vy: -0.44,
         angle: 12,
-        vRot: 0.28,
+        vRot: 0.22,
         size: baseSize * 0.95,
       },
       {
@@ -90,31 +106,43 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
         type: 'fries',
         x: Math.max(50, w * 0.82),
         y: Math.max(120, h * 0.76),
-        vx: -0.62,
-        vy: -0.56,
+        vx: -0.58,
+        vy: -0.52,
         angle: -6,
-        vRot: -0.24,
+        vRot: -0.2,
         size: baseSize,
       },
     ];
 
-    if (prefersReducedMotion || !enabled) {
-      // Force one render for static resting positions
-      setTick((t) => t + 1);
+    // Position immediately once elements are registered
+    entitiesRef.current.forEach((entity) => {
+      const el = itemElementsRef.current.get(entity.id);
+      if (el) {
+        el.style.transform = `translate3d(${entity.x.toFixed(1)}px, ${entity.y.toFixed(1)}px, 0) rotate(${entity.angle.toFixed(1)}deg)`;
+      }
+    });
+
+    if (prefersReducedMotion) {
       return;
     }
 
     let lastTime = performance.now();
 
     const loop = (currentTime: number) => {
-      const dt = Math.min((currentTime - lastTime) / 16.666, 2.5); // cap frame delta
+      // Delta time normalized to standard 60fps (16.666ms)
+      // Clamped to avoid large jumps when switching tabs or backgrounding
+      const elapsed = currentTime - lastTime;
       lastTime = currentTime;
+      const dt = Math.min(Math.max(elapsed / 16.666, 0.05), 2.2);
 
-      const currentW = window.innerWidth;
-      const currentH = window.innerHeight;
+      const currentW = viewportRef.current.w;
+      const currentH = viewportRef.current.h;
 
-      entitiesRef.current.forEach((entity) => {
-        // Update position
+      const entities = entitiesRef.current;
+      for (let i = 0; i < entities.length; i++) {
+        const entity = entities[i];
+
+        // Update physics
         entity.x += entity.vx * dt;
         entity.y += entity.vy * dt;
         entity.angle += entity.vRot * dt;
@@ -123,49 +151,68 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
         if (entity.x <= 10) {
           entity.x = 10;
           entity.vx = Math.abs(entity.vx);
-          // slight random nudge to keep trajectory natural
-          entity.vy += (Math.random() - 0.5) * 0.08;
+          entity.vy += (Math.random() - 0.5) * 0.06;
         } else if (entity.x + entity.size >= currentW - 10) {
           entity.x = currentW - entity.size - 10;
           entity.vx = -Math.abs(entity.vx);
-          entity.vy += (Math.random() - 0.5) * 0.08;
+          entity.vy += (Math.random() - 0.5) * 0.06;
         }
 
         // Bounce vertically
         if (entity.y <= 10) {
           entity.y = 10;
           entity.vy = Math.abs(entity.vy);
-          entity.vx += (Math.random() - 0.5) * 0.08;
+          entity.vx += (Math.random() - 0.5) * 0.06;
         } else if (entity.y + entity.size >= currentH - 10) {
           entity.y = currentH - entity.size - 10;
           entity.vy = -Math.abs(entity.vy);
-          entity.vx += (Math.random() - 0.5) * 0.08;
+          entity.vx += (Math.random() - 0.5) * 0.06;
         }
 
-        // Keep speeds clamped within comfortable gentle range
+        // Velocity clamping
         const speed = Math.hypot(entity.vx, entity.vy);
-        const targetSpeed = 0.85;
-        if (speed > 1.4) {
+        if (speed > 1.3) {
           entity.vx *= 0.98;
           entity.vy *= 0.98;
-        } else if (speed < 0.4) {
-          entity.vx *= 1.05;
-          entity.vy *= 1.05;
+        } else if (speed < 0.35) {
+          entity.vx *= 1.03;
+          entity.vy *= 1.03;
         }
-      });
 
-      setTick((t) => (t + 1) % 10000);
+        // Direct hardware-accelerated GPU transform update (NO React re-render, NO CSS transition conflict)
+        const el = itemElementsRef.current.get(entity.id);
+        if (el) {
+          el.style.transform = `translate3d(${entity.x.toFixed(1)}px, ${entity.y.toFixed(1)}px, 0) rotate(${entity.angle.toFixed(1)}deg)`;
+        }
+      }
+
       animFrameRef.current = requestAnimationFrame(loop);
     };
 
     animFrameRef.current = requestAnimationFrame(loop);
 
+    // Reset timestamp when tab becomes active again to prevent sudden leaps
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        lastTime = performance.now();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [enabled, prefersReducedMotion]);
 
   if (!enabled) return null;
+
+  const charactersList: Array<{ id: string; type: 'burger' | 'dosa' | 'samosa' | 'fries'; label: string }> = [
+    { id: 'burger', type: 'burger', label: 'Bubbly Burger' },
+    { id: 'dosa', type: 'dosa', label: 'Crispy Dosa' },
+    { id: 'samosa', type: 'samosa', label: 'Spicy Samosa' },
+    { id: 'fries', type: 'fries', label: 'Golden Fries' },
+  ];
 
   return (
     <div
@@ -173,17 +220,26 @@ export const FloatingFoodCharacters: React.FC<FloatingFoodProps> = ({ enabled = 
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none opacity-85"
     >
-      {entitiesRef.current.map((entity) => (
+      {charactersList.map((item) => (
         <div
-          key={entity.id}
-          className="absolute transition-transform duration-75 will-change-transform drop-shadow-md"
+          key={item.id}
+          ref={(el) => {
+            if (el) {
+              itemElementsRef.current.set(item.id, el);
+            } else {
+              itemElementsRef.current.delete(item.id);
+            }
+          }}
+          className="absolute top-0 left-0 drop-shadow-sm will-change-transform"
           style={{
-            transform: `translate3d(${entity.x}px, ${entity.y}px, 0) rotate(${entity.angle}deg)`,
-            width: `${entity.size}px`,
-            height: `${entity.size}px`,
+            width: '74px',
+            height: '74px',
+            transform: 'translate3d(-100px, -100px, 0)',
+            WebkitBackfaceVisibility: 'hidden',
+            backfaceVisibility: 'hidden',
           }}
         >
-          {renderCharacterGraphic(entity.type)}
+          {renderCharacterGraphic(item.type)}
         </div>
       ))}
     </div>
@@ -194,7 +250,7 @@ function renderCharacterGraphic(type: 'burger' | 'dosa' | 'samosa' | 'fries') {
   switch (type) {
     case 'burger':
       return (
-        <svg viewBox="0 0 100 100" className="w-full h-full filter drop-shadow-sm">
+        <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Top Bun */}
           <path
             d="M 12 46 C 12 24 30 14 50 14 C 70 14 88 24 88 46 Z"
@@ -257,7 +313,7 @@ function renderCharacterGraphic(type: 'burger' | 'dosa' | 'samosa' | 'fries') {
 
     case 'dosa':
       return (
-        <svg viewBox="0 0 100 100" className="w-full h-full filter drop-shadow-sm">
+        <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Banana Leaf Backdrop accent */}
           <ellipse cx="50" cy="58" rx="44" ry="24" fill="#6A994E" opacity="0.4" />
 
@@ -296,7 +352,7 @@ function renderCharacterGraphic(type: 'burger' | 'dosa' | 'samosa' | 'fries') {
 
     case 'samosa':
       return (
-        <svg viewBox="0 0 100 100" className="w-full h-full filter drop-shadow-sm">
+        <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Crisp Triangular Samosa Body */}
           <path
             d="M 50 14 C 52 14 56 18 78 62 C 86 78 76 86 50 86 C 24 86 14 78 22 62 Z"
@@ -337,7 +393,7 @@ function renderCharacterGraphic(type: 'burger' | 'dosa' | 'samosa' | 'fries') {
 
     case 'fries':
       return (
-        <svg viewBox="0 0 100 100" className="w-full h-full filter drop-shadow-sm">
+        <svg viewBox="0 0 100 100" className="w-full h-full">
           {/* Golden French Fry Sticks in background */}
           <rect x="24" y="16" width="9" height="42" rx="3" fill="#FCD34D" stroke="#D97706" strokeWidth="1.8" transform="rotate(-16 28 37)" />
           <rect x="36" y="12" width="10" height="46" rx="3" fill="#FBBF24" stroke="#D97706" strokeWidth="1.8" transform="rotate(-6 41 35)" />

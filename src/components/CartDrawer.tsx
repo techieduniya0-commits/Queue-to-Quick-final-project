@@ -109,7 +109,7 @@ export const CartDrawer: React.FC = () => {
                     <img
                       src={ci.menuItem.image}
                       alt={ci.menuItem.name}
-                      className="w-14 h-14 rounded-xl object-cover border border-gray-100 shrink-0"
+                      className="w-14 h-14 rounded-xl object-contain bg-amber-50/60 p-1 border border-gray-100 shrink-0 select-none drop-shadow-2xs"
                     />
 
                     <div className="flex-1 min-w-0">

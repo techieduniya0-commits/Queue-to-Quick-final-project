@@ -110,6 +110,7 @@ export const FoodBurstCelebration: React.FC<FoodBurstProps> = ({ order, onComple
     particlesRef.current = newParticles;
 
     let startTime = performance.now();
+    let lastLoopTime = performance.now();
     const duration = 2800; // 2.8 seconds total
 
     const loop = (time: number) => {
@@ -122,22 +123,26 @@ export const FoodBurstCelebration: React.FC<FoodBurstProps> = ({ order, onComple
         return;
       }
 
-      particlesRef.current.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
+      const dt = Math.min(Math.max((time - lastLoopTime) / 16.666, 0.1), 2.2);
+      lastLoopTime = time;
 
-        // Apply gentle gravity and air drag
-        p.vy += 0.22;
-        p.vx *= 0.985;
-        p.vy *= 0.985;
-        p.angle += p.vRot;
+      particlesRef.current.forEach((p) => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        // Apply gentle gravity and air drag with dt scaling
+        p.vy += 0.22 * dt;
+        const drag = Math.pow(0.985, dt);
+        p.vx *= drag;
+        p.vy *= drag;
+        p.angle += p.vRot * dt;
 
         // Scale up rapidly at first then stabilize
         if (progress < 0.15) {
-          p.scale = Math.min(1.15, p.scale + 0.1);
+          p.scale = Math.min(1.15, p.scale + 0.1 * dt);
         } else if (progress > 0.65) {
           p.opacity = Math.max(0, 1 - (progress - 0.65) / 0.35);
-          p.scale *= 0.99;
+          p.scale *= Math.pow(0.99, dt);
         }
       });
 
@@ -173,24 +178,24 @@ export const FoodBurstCelebration: React.FC<FoodBurstProps> = ({ order, onComple
           return (
             <div
               key={p.id}
-              className="absolute will-change-transform drop-shadow-xl"
+              className="absolute top-0 left-0 will-change-transform drop-shadow-xl"
               style={{
-                left: `${p.x}px`,
-                top: `${p.y}px`,
-                transform: `translate(-50%, -50%) rotate(${p.angle}deg) scale(${p.scale})`,
+                transform: `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${p.angle.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`,
                 opacity: p.opacity,
                 width: `${p.size}px`,
                 height: `${p.size}px`,
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
               }}
             >
-              <div className="w-full h-full rounded-2xl overflow-hidden border-2 border-amber-300 bg-white shadow-lg p-0.5 relative group">
+              <div className="w-full h-full rounded-2xl overflow-hidden border-2 border-amber-300/80 bg-white/95 shadow-xl p-1 relative flex items-center justify-center backdrop-blur-xs">
                 <img
                   src={p.foodImage}
                   alt={p.foodName}
-                  className="w-full h-full object-cover rounded-xl"
+                  className="w-full h-full object-contain select-none"
                 />
                 {/* Golden rim glow */}
-                <div className="absolute inset-0 rounded-2xl ring-2 ring-red-500/40 pointer-events-none" />
+                <div className="absolute inset-0 rounded-2xl ring-2 ring-red-500/30 pointer-events-none" />
               </div>
             </div>
           );
@@ -200,12 +205,12 @@ export const FoodBurstCelebration: React.FC<FoodBurstProps> = ({ order, onComple
           return (
             <div
               key={p.id}
-              className="absolute will-change-transform"
+              className="absolute top-0 left-0 will-change-transform"
               style={{
-                left: `${p.x}px`,
-                top: `${p.y}px`,
-                transform: `translate(-50%, -50%) rotate(${p.angle}deg) scale(${p.scale})`,
+                transform: `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${p.angle.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`,
                 opacity: p.opacity,
+                WebkitBackfaceVisibility: 'hidden',
+                backfaceVisibility: 'hidden',
               }}
             >
               <svg width={p.size} height={p.size} viewBox="0 0 24 24" fill={p.color}>
@@ -219,15 +224,15 @@ export const FoodBurstCelebration: React.FC<FoodBurstProps> = ({ order, onComple
         return (
           <div
             key={p.id}
-            className="absolute will-change-transform rounded-xs"
+            className="absolute top-0 left-0 will-change-transform rounded-xs"
             style={{
-              left: `${p.x}px`,
-              top: `${p.y}px`,
-              transform: `translate(-50%, -50%) rotate(${p.angle}deg) scale(${p.scale})`,
+              transform: `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${p.angle.toFixed(1)}deg) scale(${p.scale.toFixed(2)})`,
               opacity: p.opacity,
               width: `${p.size}px`,
               height: `${p.size * 0.4}px`,
               backgroundColor: p.color,
+              WebkitBackfaceVisibility: 'hidden',
+              backfaceVisibility: 'hidden',
             }}
           />
         );
