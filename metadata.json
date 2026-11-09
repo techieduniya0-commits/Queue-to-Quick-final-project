@@ -1,0 +1,6 @@
+{
+  "name": "Queue to Quick - Saptagiri NPS University Canteen",
+  "description": "Smart, contactless college canteen food ordering and live pickup tracking for students and staff at Saptagiri NPS University.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

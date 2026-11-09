@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-cream: #FAF6EE;
+    --primary-red: #B91C1C;
+    --primary-red-dark: #991B1B;
+    --primary-red-deep: #7F1D1D;
+    --accent-orange: #F97316;
+    --accent-gold: #F59E0B;
+    --text-charcoal: #1A1A1A;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: #FAF6EE;
+    color: #1A1A1A;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+}
+
+/* Custom scrollbar for menu & staff board */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(185, 28, 28, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(185, 28, 28, 0.5);
+}
+
+/* Sawtooth receipt edge */
+.receipt-sawtooth-top {
+  background-image: radial-gradient(circle at 10px 0, transparent 8px, #ffffff 8.5px);
+  background-size: 20px 20px;
+  background-repeat: repeat-x;
+}
+
+.receipt-sawtooth-bottom {
+  background-image: radial-gradient(circle at 10px 20px, transparent 8px, #ffffff 8.5px);
+  background-size: 20px 20px;
+  background-repeat: repeat-x;
+}
