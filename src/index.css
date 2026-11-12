@@ -51,3 +51,162 @@
   background-size: 20px 20px;
   background-repeat: repeat-x;
 }
+
+/* Continuous Food Battle Arena Animations */
+@keyframes foodFightLeft {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(45px) rotate(8deg);
+  }
+  35% {
+    transform: translateX(-15px) rotate(-6deg);
+  }
+  50% {
+    transform: translateX(10px) translateY(-14px) rotate(2deg);
+  }
+  70% {
+    transform: translateX(55px) rotate(12deg);
+  }
+  85% {
+    transform: translateX(5px) rotate(0deg);
+  }
+}
+
+@keyframes foodFightRight {
+  0%, 100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-40px) rotate(-6deg);
+  }
+  35% {
+    transform: translateX(-55px) rotate(-14deg);
+  }
+  50% {
+    transform: translateX(10px) translateY(-12px) rotate(4deg);
+  }
+  70% {
+    transform: translateX(-50px) rotate(-10deg);
+  }
+  85% {
+    transform: translateX(-5px) rotate(0deg);
+  }
+}
+
+@keyframes forkThrust {
+  0%, 100% {
+    transform: translateY(-50%) rotate(25deg) scale(1);
+  }
+  20% {
+    transform: translateY(-50%) translateX(25px) rotate(55deg) scale(1.15);
+  }
+  35% {
+    transform: translateY(-50%) translateX(-8px) rotate(10deg) scale(0.95);
+  }
+  70% {
+    transform: translateY(-50%) translateX(32px) rotate(60deg) scale(1.2);
+  }
+  85% {
+    transform: translateY(-50%) translateX(5px) rotate(20deg) scale(1);
+  }
+}
+
+@keyframes spoonThrust {
+  0%, 100% {
+    transform: translateY(-50%) rotate(-25deg) scale(1);
+  }
+  20% {
+    transform: translateY(-50%) translateX(-25px) rotate(-55deg) scale(1.15);
+  }
+  35% {
+    transform: translateY(-50%) translateX(8px) rotate(-10deg) scale(0.95);
+  }
+  70% {
+    transform: translateY(-50%) translateX(-32px) rotate(-60deg) scale(1.2);
+  }
+  85% {
+    transform: translateY(-50%) translateX(-5px) rotate(-20deg) scale(1);
+  }
+}
+
+.animate-food-fight-left {
+  animation: foodFightLeft 1.6s ease-in-out infinite;
+}
+
+.animate-food-fight-right {
+  animation: foodFightRight 1.6s ease-in-out infinite;
+}
+
+.animate-fork-thrust {
+  animation: forkThrust 1.6s ease-in-out infinite;
+}
+
+.animate-spoon-thrust {
+  animation: spoonThrust 1.6s ease-in-out infinite;
+}
+
+@keyframes miniFightLeft {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(18px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-4px) rotate(-2deg);
+  }
+}
+
+@keyframes miniFightRight {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-18px) rotate(-4deg);
+  }
+  60% {
+    transform: translateX(4px) rotate(2deg);
+  }
+}
+
+@keyframes miniFork {
+  0%, 100% {
+    transform: rotate(30deg) scale(1);
+  }
+  30% {
+    transform: rotate(60deg) translateX(4px) scale(1.25);
+  }
+}
+
+@keyframes miniSpoon {
+  0%, 100% {
+    transform: rotate(-30deg) scale(1);
+  }
+  30% {
+    transform: rotate(-60deg) translateX(-4px) scale(1.25);
+  }
+}
+
+.animate-mini-fight-left {
+  animation: miniFightLeft 1.5s ease-in-out infinite;
+}
+
+.animate-mini-fight-right {
+  animation: miniFightRight 1.5s ease-in-out infinite;
+}
+
+.animate-mini-fork {
+  animation: miniFork 1.5s ease-in-out infinite;
+}
+
+.animate-mini-spoon {
+  animation: miniSpoon 1.5s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spin 8s linear infinite;
+}
+
+

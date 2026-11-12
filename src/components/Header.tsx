@@ -143,14 +143,24 @@ export const Header: React.FC = () => {
           </nav>
         )}
 
-        {/* Right: Notifications, Cart Trigger & Profile Widget */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Right: Staff Portal link, Notifications, Cart Trigger & Profile Widget */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Canteen Staff Portal Link */}
+          <button
+            onClick={() => setViewMode('staff')}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-red-800 border border-red-900/15 hover:border-red-600 hover:bg-red-50 text-xs font-bold transition-all shadow-2xs"
+            title="Access Canteen Staff & Kitchen Display"
+          >
+            <MonitorPlay className="w-3.5 h-3.5 text-red-700" />
+            <span className="hidden sm:inline">Staff Portal</span>
+          </button>
+
           {/* In-App Notifications Bell */}
           <div className="relative">
             <button
               onClick={() => setShowNotifDropdown(!showNotifDropdown)}
               className="relative p-2.5 rounded-xl text-[#1A1A1A] hover:bg-white/80 border border-transparent hover:border-red-900/10 transition-colors"
-              title="Demo Notifications"
+              title="Canteen Notifications"
             >
               <Bell className="w-5 h-5 text-red-700" />
               {notifications.length > 0 && (
@@ -164,7 +174,7 @@ export const Header: React.FC = () => {
                 <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-3">
                   <div className="flex items-center gap-2">
                     <Bell className="w-4 h-4 text-red-700" />
-                    <span className="font-bold text-sm text-red-800">In-App Demo Notifications</span>
+                    <span className="font-bold text-sm text-red-800">Canteen Order Alerts</span>
                   </div>
                   <button
                     onClick={() => setShowNotifDropdown(false)}
@@ -176,7 +186,7 @@ export const Header: React.FC = () => {
 
                 <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                   {notifications.length === 0 ? (
-                    <p className="text-xs text-gray-500 text-center py-4">No recent demo notifications.</p>
+                    <p className="text-xs text-gray-500 text-center py-4">No recent notifications.</p>
                   ) : (
                     notifications.map((n) => (
                       <div

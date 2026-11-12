@@ -33,6 +33,8 @@ export const StaffDisplay: React.FC = () => {
     setReceiptValidityMinutes,
     resetDemoData,
     placeOrder,
+    currentStaff,
+    signOutStaff,
   } = useCanteen();
 
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -78,7 +80,12 @@ export const StaffDisplay: React.FC = () => {
   };
 
   const handleQuickAddOrder = () => {
-    placeOrder('UPI Demo', 'Staff display test order');
+    placeOrder('Cash at Counter', 'Counter walk-in express order');
+  };
+
+  const handleStaffSignOut = () => {
+    signOutStaff();
+    setViewMode('staff-login');
   };
 
   return (
@@ -101,11 +108,17 @@ export const StaffDisplay: React.FC = () => {
                 CANTEEN KITCHEN DISPLAY
               </h1>
               <span className="bg-amber-400 text-black text-[11px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
-                Counter 1 & 2
+                {currentStaff?.counter || 'Counter 1 & 2'}
               </span>
             </div>
             <p className="text-xs text-rose-200/80 font-medium">
-              {UNIVERSITY_NAME} · {CANTEEN_LOCATION}
+              {currentStaff ? (
+                <span>
+                  Logged in as <strong className="text-white">{currentStaff.name}</strong> ({currentStaff.role})
+                </span>
+              ) : (
+                <span>{UNIVERSITY_NAME} · {CANTEEN_LOCATION}</span>
+              )}
             </p>
           </div>
         </div>
@@ -133,7 +146,7 @@ export const StaffDisplay: React.FC = () => {
           </div>
         </div>
 
-        {/* Right: Controls & Demo Return Switcher */}
+        {/* Right: Controls & Portal Switchers */}
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
           {/* Quick Sound Chime Toggle */}
           <button
@@ -144,24 +157,33 @@ export const StaffDisplay: React.FC = () => {
             {soundEnabled ? <Volume2 className="w-5 h-5 text-amber-300" /> : <VolumeX className="w-5 h-5 text-white/50" />}
           </button>
 
-          {/* Quick Add Demo Order Button */}
+          {/* Quick Walk-in Order Button */}
           <button
             onClick={handleQuickAddOrder}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-rose-200 text-xs font-bold transition-colors"
-            title="Inject a test order to test kitchen flow"
+            title="Create counter walk-in order"
           >
             <PlusCircle className="w-4 h-4 text-amber-300" />
-            <span className="hidden sm:inline">Add Test Order</span>
+            <span className="hidden sm:inline">Add Walk-in Order</span>
           </button>
 
-          {/* Reset Demo Data */}
+          {/* Refresh Orders */}
           <button
             onClick={resetDemoData}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
-            title="Reset sample orders"
+            title="Sync latest order queue"
           >
             <RotateCcw className="w-4 h-4" />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden sm:inline">Refresh Queue</span>
+          </button>
+
+          {/* Staff Sign Out */}
+          <button
+            onClick={handleStaffSignOut}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-950/80 hover:bg-red-900 border border-red-700/50 text-white text-xs font-bold transition-colors"
+            title="Log out of Staff Portal"
+          >
+            <span>Staff Logout</span>
           </button>
 
           {/* Switch Back to Student Experience */}
@@ -170,7 +192,7 @@ export const StaffDisplay: React.FC = () => {
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-black font-black text-xs sm:text-sm shadow-md transition-all active:scale-95"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Switch to Student App</span>
+            <span>Student App</span>
           </button>
         </div>
       </header>
@@ -287,20 +309,13 @@ export const StaffDisplay: React.FC = () => {
       {/* Staff Screen Footer */}
       <footer className="p-4 bg-black/60 border-t border-white/10 text-xs text-white/60 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="font-bold text-white">Canteen Staff Mode (Demo Only)</span>
+          <span className="font-bold text-white">Active Kitchen Terminal · {CANTEEN_LOCATION}</span>
           <span>·</span>
-          <span>Receipt Expiry Validity: <strong>{receiptValidityMinutes} mins</strong></span>
-          <span>·</span>
-          <button
-            onClick={() => setReceiptValidityMinutes(receiptValidityMinutes === 15 ? 1 : 15)}
-            className="text-amber-400 underline font-bold hover:text-amber-300"
-          >
-            {receiptValidityMinutes === 15 ? 'Switch to 1-min quick expiry test' : 'Reset to 15-min default'}
-          </button>
+          <span>Receipt Validity: <strong>{receiptValidityMinutes} mins</strong></span>
         </div>
 
         <div className="text-[11px] text-white/50">
-          State automatically broadcasts live across all open student browser tabs.
+          Order updates broadcast live across all student terminals and mobile devices.
         </div>
       </footer>
     </div>

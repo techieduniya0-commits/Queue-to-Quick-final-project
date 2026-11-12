@@ -38,6 +38,13 @@ export interface OrderItem {
   image: string;
 }
 
+export type PaymentMethod =
+  | 'UPI'
+  | 'Campus Card'
+  | 'Cash at Counter'
+  | 'UPI Demo'
+  | 'Cash at Counter Demo';
+
 export interface Order {
   id: string;
   orderNumber: string; // e.g. QTQ-2401
@@ -54,7 +61,7 @@ export interface Order {
   expiresAt: number; // timestamp ms
   collectedAt?: number;
   counterNumber: string;
-  paymentMethod: 'UPI Demo' | 'Campus Card' | 'Cash at Counter Demo';
+  paymentMethod: PaymentMethod;
   simulatedRefund: boolean;
   specialInstructions?: string;
 }
@@ -70,6 +77,15 @@ export interface StudentProfile {
   avatarUrl?: string;
 }
 
+export interface StaffProfile {
+  staffId: string;
+  name: string;
+  role: string;
+  counter: string;
+  shift: string;
+  avatarUrl?: string;
+}
+
 export interface InAppNotification {
   id: string;
   orderId: string;
@@ -81,3 +97,4 @@ export interface InAppNotification {
   timestamp: number;
   read: boolean;
 }
+

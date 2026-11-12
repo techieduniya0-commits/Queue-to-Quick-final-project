@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useCanteen } from '../context/CanteenContext.tsx';
 import { FoodCategory } from '../types/index.ts';
 import { FoodCard } from './FoodCard.tsx';
+import { FoodBattleArena } from './FoodBattleArena.tsx';
 import {
   UtensilsCrossed,
   Search,
@@ -34,6 +35,13 @@ export const StudentMenu: React.FC = () => {
   // Check if student has a ready order to display a prominent banner
   const readyOrder = orders.find(
     (o) => o.studentName === currentStudent?.name && o.status === 'Ready for pickup'
+  );
+
+  // Check if student has an active order waiting in kitchen (Paid or Preparing)
+  const waitingOrder = orders.find(
+    (o) =>
+      o.studentName === currentStudent?.name &&
+      (o.status === 'Paid' || o.status === 'Preparing')
   );
 
   const filteredItems = useMemo(() => {
@@ -77,13 +85,13 @@ export const StudentMenu: React.FC = () => {
         </div>
       )}
 
-      {/* Animated Hero Section in Gradient Red */}
-      <section className="relative overflow-hidden rounded-3xl sm:rounded-4xl bg-gradient-to-br from-red-950 via-red-900 to-rose-950 text-white p-6 sm:p-10 shadow-xl border border-red-800/40">
+      {/* Clean Animated Hero Section in Gradient Red */}
+      <section className="relative overflow-hidden rounded-3xl sm:rounded-4xl bg-gradient-to-br from-red-950 via-red-900 to-rose-950 text-white p-6 sm:p-8 shadow-xl border border-red-800/40">
         {/* Soft background accents */}
         <div className="absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-red-600/15 blur-3xl pointer-events-none" />
         <div className="absolute -left-10 -top-10 w-60 h-60 rounded-full bg-amber-500/15 blur-2xl pointer-events-none" />
 
-        <div className="relative z-10 max-w-2xl space-y-3">
+        <div className="max-w-3xl space-y-3.5 relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs text-amber-300 font-semibold">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>Welcome, {currentStudent?.name.split(' ')[0] || 'Scholar'}!</span>
@@ -99,26 +107,51 @@ export const StudentMenu: React.FC = () => {
             , skip the long canteen queues.
           </h1>
 
-          <p className="text-xs sm:text-sm text-white/85 leading-relaxed max-w-xl">
-            Choose from freshly prepared South Indian dosas, fragrant veg biryani, crispy snacks, and refreshing juices. Receive live counter pickup alerts straight to your phone.
+          <p className="text-xs sm:text-sm text-white/85 leading-relaxed max-w-2xl">
+            Freshly prepared South Indian dosas, fragrant veg biryani, crispy samosas, and refreshing juices ready for counter pickup.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-6 text-xs text-white/80">
+          <div className="pt-1 flex flex-wrap items-center gap-3 sm:gap-5 text-xs text-white/80">
             <div className="flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-amber-300" />
-              <span>5-8 min average prep</span>
+              <span>5-8 min prep</span>
             </div>
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-amber-300" />
-              <span>100% Pure Vegetarian</span>
+              <span>100% Pure Veg</span>
             </div>
             <div className="flex items-center gap-1.5">
               <CheckCircle className="w-4 h-4 text-amber-300" />
-              <span>Campus Subsidized Prices</span>
+              <span>Subsidized</span>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Order Waiting Period - Really Small & Simple Food Fight */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between px-1 text-xs">
+          <div className="flex items-center gap-2 font-bold text-gray-700">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+            </span>
+            <span>Order Waiting Period</span>
+            <span className="text-[11px] font-normal text-gray-500 hidden sm:inline">
+              • Mini food fight while your order is cooking
+            </span>
+          </div>
+          {waitingOrder && (
+            <span className="text-[11px] font-bold text-amber-800 bg-amber-100 border border-amber-200 px-2 py-0.5 rounded-md">
+              Order #{waitingOrder.orderNumber} in Kitchen ({waitingOrder.counterNumber})
+            </span>
+          )}
+        </div>
+        <FoodBattleArena
+          orderNumber={waitingOrder?.orderNumber}
+          counterNumber={waitingOrder?.counterNumber}
+        />
+      </div>
 
       {/* Category Tabs & Quick Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sticky top-16 sm:top-20 z-20 bg-[#FAF6EE]/95 backdrop-blur-md py-3 -mx-4 px-4 sm:mx-0 sm:px-0">

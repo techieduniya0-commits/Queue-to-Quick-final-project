@@ -10,6 +10,8 @@ import React from 'react';
 import { CanteenProvider, useCanteen } from './context/CanteenContext.tsx';
 import { Header } from './components/Header.tsx';
 import { StudentSignIn } from './components/StudentSignIn.tsx';
+import { StaffSignIn } from './components/StaffSignIn.tsx';
+import { NotFoundView } from './components/NotFoundView.tsx';
 import { StudentMenu } from './components/StudentMenu.tsx';
 import { StudentOrders } from './components/StudentOrders.tsx';
 import { OrderHistoryView } from './components/OrderHistoryView.tsx';
@@ -21,15 +23,17 @@ import { DigitalReceiptModal } from './components/DigitalReceiptModal.tsx';
 import { StaffDisplay } from './components/StaffDisplay.tsx';
 import { FloatingFoodCharacters } from './components/FloatingFoodCharacters.tsx';
 import { FoodBurstCelebration } from './components/FoodBurstCelebration.tsx';
-import { DemoControlCenter } from './components/DemoControlCenter.tsx';
 import { UNIVERSITY_NAME, CANTEEN_LOGO_PATH, APP_TITLE } from './data/menuData.ts';
-import { ShieldCheck, Sparkles, Heart } from 'lucide-react';
+import { ShieldCheck, MonitorPlay, Compass } from 'lucide-react';
 
 const AppContent: React.FC = () => {
   const {
     viewMode,
+    setViewMode,
     currentStudent,
+    currentStaff,
     currentTab,
+    setCurrentTab,
     floatingFoodsEnabled,
     activeOrder,
     setActiveOrderId,
@@ -37,11 +41,35 @@ const AppContent: React.FC = () => {
     clearFoodBurst,
   } = useCanteen();
 
-  // If in Canteen Staff Display Mode, render dedicated full-screen display
+  // 1. Dedicated 404 Error Page
+  if (viewMode === '404') {
+    return <NotFoundView />;
+  }
+
+  // 2. Dedicated Staff Login Portal
+  if (viewMode === 'staff-login') {
+    return <StaffSignIn />;
+  }
+
+  // 3. Dedicated Staff Kitchen & Counter Display
   if (viewMode === 'staff') {
+    if (!currentStaff) {
+      return <StaffSignIn />;
+    }
     return <StaffDisplay />;
   }
 
+  // 4. Dedicated Student Login Portal
+  if (viewMode === 'student-login' || !currentStudent) {
+    return (
+      <div className="min-h-screen bg-[#FAF6EE] text-[#1A1A1A] relative flex flex-col font-sans">
+        <FloatingFoodCharacters enabled={floatingFoodsEnabled} />
+        <StudentSignIn />
+      </div>
+    );
+  }
+
+  // 5. Authenticated Student Ordering App
   return (
     <div className="min-h-screen bg-[#FAF6EE] text-[#1A1A1A] relative flex flex-col font-sans">
       {/* Explosive Food Burst Celebration when Order is Placed */}
@@ -55,38 +83,25 @@ const AppContent: React.FC = () => {
 
       {/* Student Viewport Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 relative z-10 pb-28 md:pb-12">
-        {!currentStudent ? (
-          <StudentSignIn />
-        ) : (
-          <>
-            {currentTab === 'menu' && <StudentMenu />}
-            {currentTab === 'my-orders' && <StudentOrders />}
-            {currentTab === 'order-history' && <OrderHistoryView />}
-            {currentTab === 'profile' && <StudentProfileView />}
-          </>
-        )}
+        {currentTab === 'menu' && <StudentMenu />}
+        {currentTab === 'my-orders' && <StudentOrders />}
+        {currentTab === 'order-history' && <OrderHistoryView />}
+        {currentTab === 'profile' && <StudentProfileView />}
       </main>
 
       {/* Cart Drawer & Mobile Sticky Bar & Mobile Bottom Nav */}
-      {currentStudent && (
-        <>
-          <CartDrawer />
-          <StickyCartBar />
-          <MobileNavigation />
-        </>
-      )}
+      <CartDrawer />
+      <StickyCartBar />
+      <MobileNavigation />
 
-      {/* Digital Receipt Modal (when an active receipt is selected) */}
+      {/* Digital Receipt Modal (only opens when explicitly triggered or on active order click) */}
       <DigitalReceiptModal
         order={activeOrder}
         onClose={() => setActiveOrderId(null)}
       />
 
-      {/* Dedicated Prototype & Staff Demo Control Center */}
-      <DemoControlCenter />
-
-      {/* Global Minimalist Footer */}
-      <footer className="relative z-10 border-t border-red-900/10 bg-white/70 backdrop-blur-xs py-6 px-4 text-center text-xs text-gray-500">
+      {/* Global Minimalist Clean University Footer */}
+      <footer className="relative z-10 border-t border-red-900/10 bg-white/80 backdrop-blur-xs py-6 px-4 text-center text-xs text-gray-500">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <img
@@ -99,9 +114,37 @@ const AppContent: React.FC = () => {
             </span>
           </div>
 
+          <div className="flex items-center gap-4 text-xs font-semibold">
+            <button
+              onClick={() => {
+                setViewMode('student');
+                setCurrentTab('menu');
+              }}
+              className="hover:text-red-700 transition-colors"
+            >
+              Student Menu
+            </button>
+            <span className="text-gray-300">·</span>
+            <button
+              onClick={() => setViewMode('staff')}
+              className="hover:text-red-700 transition-colors flex items-center gap-1"
+            >
+              <MonitorPlay className="w-3.5 h-3.5 text-red-600" />
+              <span>Staff Kitchen Portal</span>
+            </button>
+            <span className="text-gray-300">·</span>
+            <button
+              onClick={() => setViewMode('404')}
+              className="hover:text-red-700 transition-colors flex items-center gap-1"
+            >
+              <Compass className="w-3.5 h-3.5 text-amber-600" />
+              <span>404 Page</span>
+            </button>
+          </div>
+
           <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
             <ShieldCheck className="w-3.5 h-3.5 text-red-600" />
-            <span>Campus Canteen Prototype Demo · Food Court Block B</span>
+            <span>Official Campus Canteen System · Food Court Block B</span>
           </div>
         </div>
       </footer>

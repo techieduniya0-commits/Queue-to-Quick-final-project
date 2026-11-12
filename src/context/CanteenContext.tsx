@@ -10,14 +10,19 @@ import {
   Order,
   OrderStatus,
   StudentProfile,
+  StaffProfile,
+  PaymentMethod,
   InAppNotification,
 } from '../types/index.ts';
 import {
   INITIAL_MENU_ITEMS,
   INITIAL_ORDERS,
   SAMPLE_STUDENT,
+  SAMPLE_STAFF,
   DEFAULT_RECEIPT_VALIDITY_MINUTES,
 } from '../data/menuData.ts';
+
+export type CanteenViewMode = 'student' | 'staff' | 'student-login' | 'staff-login' | '404';
 
 interface CanteenContextType {
   // Menu
@@ -38,9 +43,14 @@ interface CanteenContextType {
   signInStudent: (student: StudentProfile) => void;
   signOutStudent: () => void;
 
+  // Staff auth
+  currentStaff: StaffProfile | null;
+  signInStaff: (staff: StaffProfile) => void;
+  signOutStaff: () => void;
+
   // Navigation & View mode
-  viewMode: 'student' | 'staff';
-  setViewMode: (mode: 'student' | 'staff') => void;
+  viewMode: CanteenViewMode;
+  setViewMode: (mode: CanteenViewMode) => void;
   currentTab: 'menu' | 'my-orders' | 'order-history' | 'profile';
   setCurrentTab: (tab: 'menu' | 'my-orders' | 'order-history' | 'profile') => void;
 
@@ -53,13 +63,13 @@ interface CanteenContextType {
   triggerFoodBurst: (order: Order) => void;
   clearFoodBurst: () => void;
   placeOrder: (
-    paymentMethod: 'UPI Demo' | 'Campus Card' | 'Cash at Counter Demo',
+    paymentMethod: PaymentMethod,
     specialInstructions?: string
   ) => Order;
   updateOrderStatus: (orderId: string, newStatus: OrderStatus) => void;
   reorderItems: (order: Order) => void;
 
-  // Settings & Demo controls
+  // Settings & System controls
   receiptValidityMinutes: number;
   setReceiptValidityMinutes: (mins: number) => void;
   floatingFoodsEnabled: boolean;
@@ -76,6 +86,7 @@ const CanteenContext = createContext<CanteenContextType | undefined>(undefined);
 
 const ORDERS_STORAGE_KEY = 'qtq_canteen_orders_v1';
 const STUDENT_STORAGE_KEY = 'qtq_canteen_student_v1';
+const STAFF_STORAGE_KEY = 'qtq_canteen_staff_v1';
 const VALIDITY_STORAGE_KEY = 'qtq_receipt_validity_v1';
 const SYNC_CHANNEL_NAME = 'qtq_canteen_sync_channel';
 
@@ -87,7 +98,7 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
 
-  // Student Profile (persisted or default to SAMPLE_STUDENT for smooth demo)
+  // Student Profile
   const [currentStudent, setCurrentStudent] = useState<StudentProfile | null>(() => {
     try {
       const saved = localStorage.getItem(STUDENT_STORAGE_KEY);
@@ -97,8 +108,56 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   });
 
-  // View Mode: 'student' or 'staff'
-  const [viewMode, setViewMode] = useState<'student' | 'staff'>('student');
+  // Staff Profile
+  const [currentStaff, setCurrentStaff] = useState<StaffProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem(STAFF_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : (SAMPLE_STAFF[0] as StaffProfile);
+    } catch {
+      return (SAMPLE_STAFF[0] as StaffProfile);
+    }
+  });
+
+  // View Mode: 'student' | 'staff' | 'student-login' | 'staff-login' | '404'
+  const [viewMode, setViewModeState] = useState<CanteenViewMode>(() => {
+    if (typeof window !== 'undefined') {
+      const path = window.location.pathname.toLowerCase();
+      const hash = window.location.hash.toLowerCase();
+      if (path === '/404' || hash === '#404') return '404';
+      if (path === '/staff' || hash === '#staff') return 'staff';
+      if (path === '/staff-login' || hash === '#staff-login') return 'staff-login';
+      if (path === '/student-login' || hash === '#student-login') return 'student-login';
+    }
+    return 'student';
+  });
+
+  const setViewMode = useCallback((mode: CanteenViewMode) => {
+    setViewModeState(mode);
+    if (typeof window !== 'undefined') {
+      try {
+        if (mode === '404') window.location.hash = '#404';
+        else if (mode === 'staff') window.location.hash = '#staff';
+        else if (mode === 'staff-login') window.location.hash = '#staff-login';
+        else if (mode === 'student-login') window.location.hash = '#student-login';
+        else if (mode === 'student') window.location.hash = '#menu';
+      } catch {}
+    }
+  }, []);
+
+  // Listen for hash changes
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.toLowerCase();
+      if (hash === '#404') setViewModeState('404');
+      else if (hash === '#staff') setViewModeState('staff');
+      else if (hash === '#staff-login') setViewModeState('staff-login');
+      else if (hash === '#student-login') setViewModeState('student-login');
+      else if (hash === '#student' || hash === '#menu' || hash === '') setViewModeState('student');
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   const [currentTab, setCurrentTab] = useState<'menu' | 'my-orders' | 'order-history' | 'profile'>('menu');
 
   // Configurable receipt validity period (minutes)
@@ -150,13 +209,8 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
   });
 
   // Active viewed order (for receipt modal or tracking)
-  const [activeOrderId, setActiveOrderId] = useState<string | null>(() => {
-    // default to first active order for sample student if present
-    const firstActive = INITIAL_ORDERS.find(
-      (o) => o.studentName === 'Aditya Sharma' && (o.status === 'Ready for pickup' || o.status === 'Preparing' || o.status === 'Paid')
-    );
-    return firstActive ? firstActive.id : null;
-  });
+  // INITIALIZES TO NULL SO NO RECEIPT MODAL OPENS UNPROMPTED ON SITE LOAD!
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
 
   // Food burst celebratory animation order
   const [burstOrder, setBurstOrder] = useState<Order | null>(null);
@@ -176,7 +230,7 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
       orderId: 'ord-initial-1',
       orderNumber: 'QTQ-4102',
       pickupCode: 'A-12',
-      title: 'Demo Notification System Active',
+      title: 'Live Canteen System Online',
       message: 'Orders marked "Ready for pickup" by canteen staff will alert you right here!',
       type: 'info',
       timestamp: Date.now() - 20000,
@@ -350,10 +404,25 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {}
   }, []);
 
+  // Staff profile operations
+  const signInStaff = useCallback((staff: StaffProfile) => {
+    setCurrentStaff(staff);
+    try {
+      localStorage.setItem(STAFF_STORAGE_KEY, JSON.stringify(staff));
+    } catch {}
+  }, []);
+
+  const signOutStaff = useCallback(() => {
+    setCurrentStaff(null);
+    try {
+      localStorage.removeItem(STAFF_STORAGE_KEY);
+    } catch {}
+  }, []);
+
   // Place Order
   const placeOrder = useCallback(
     (
-      paymentMethod: 'UPI Demo' | 'Campus Card' | 'Cash at Counter Demo',
+      paymentMethod: PaymentMethod,
       specialInstructions?: string
     ): Order => {
       const now = Date.now();
@@ -489,26 +558,26 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsCartDrawerOpen(true);
   }, [addItemToCart]);
 
-  // Reset demo data
+  // Reset canteen data
   const resetDemoData = useCallback(() => {
     setOrders(INITIAL_ORDERS);
     saveOrders(INITIAL_ORDERS);
     broadcastOrders(INITIAL_ORDERS);
     setCurrentStudent(SAMPLE_STUDENT);
     setCart([]);
-    setActiveOrderId(INITIAL_ORDERS[0].id);
+    setActiveOrderId(null);
     addNotification({
       orderId: 'reset',
       orderNumber: 'SYS-01',
-      pickupCode: 'DEMO',
-      title: 'Demo Data Reset',
-      message: 'Initial 10 menu items and sample orders restored for live demonstration.',
+      pickupCode: 'QTQ',
+      title: 'Canteen Data Refreshed',
+      message: 'Initial 10 campus menu items and counter orders synced for service.',
       type: 'info',
     });
   }, [saveOrders, broadcastOrders, addNotification]);
 
   const activeOrder = useMemo(
-    () => orders.find((o) => o.id === activeOrderId) || null,
+    () => (activeOrderId ? orders.find((o) => o.id === activeOrderId) || null : null),
     [orders, activeOrderId]
   );
 
@@ -528,6 +597,9 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
         currentStudent,
         signInStudent,
         signOutStudent,
+        currentStaff,
+        signInStaff,
+        signOutStaff,
         viewMode,
         setViewMode,
         currentTab,

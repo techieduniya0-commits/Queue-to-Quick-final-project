@@ -40,7 +40,7 @@ export const OrderHistoryView: React.FC = () => {
             Order History
           </h1>
           <p className="text-xs sm:text-sm text-gray-600">
-            Review past canteen meals, digital receipts, and simulated refund records.
+            Review past canteen meals, digital receipts, and refund records.
           </p>
         </div>
 

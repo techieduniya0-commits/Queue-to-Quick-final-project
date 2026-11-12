@@ -1,7 +1,7 @@
 /**
  * Student Profile View
  * Gradient red theme, displays student SRN, university department, smart card balance,
- * demo top-up, and account sign-out/switch options.
+ * instant card top-up, and account sign-out/switch options.
  */
 import React, { useState } from 'react';
 import { useCanteen } from '../context/CanteenContext.tsx';
@@ -26,7 +26,17 @@ import {
 } from 'lucide-react';
 
 export const StudentProfileView: React.FC = () => {
-  const { currentStudent, signInStudent, signOutStudent, orders, setCurrentTab } = useCanteen();
+  const {
+    currentStudent,
+    signInStudent,
+    signOutStudent,
+    orders,
+    setCurrentTab,
+    setViewMode,
+    floatingFoodsEnabled,
+    setFloatingFoodsEnabled,
+    receiptValidityMinutes,
+  } = useCanteen();
   const [topUpSuccess, setTopUpSuccess] = useState(false);
 
   if (!currentStudent) {
@@ -111,7 +121,7 @@ export const StudentProfileView: React.FC = () => {
               className="px-3.5 py-2 rounded-xl bg-white text-red-700 border border-red-700/20 font-bold text-xs hover:bg-rose-50 flex items-center gap-1.5 transition-all shadow-2xs"
             >
               <PlusCircle className="w-3.5 h-3.5 text-red-600" />
-              <span>+₹100 (Demo)</span>
+              <span>+₹100</span>
             </button>
             <button
               onClick={() => handleDemoTopUp(250)}
@@ -126,7 +136,7 @@ export const StudentProfileView: React.FC = () => {
         {topUpSuccess && (
           <div className="px-6 py-2.5 bg-emerald-100 text-emerald-900 text-xs font-bold flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-emerald-700" />
-            <span>Simulated top-up successful! New balance updated.</span>
+            <span>Card balance topped up successfully!</span>
           </div>
         )}
 
@@ -187,14 +197,14 @@ export const StudentProfileView: React.FC = () => {
         </div>
       </div>
 
-      {/* Switch Student Account Demo Presets */}
+      {/* Switch Student Account Presets */}
       <div className="bg-white rounded-3xl border border-red-900/10 p-6 space-y-3 shadow-xs">
         <h3 className="font-display font-bold text-sm text-red-800 flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-amber-500" />
-          <span>Switch Sample Student for Demo Testing</span>
+          <span>Quick Student Account Switcher</span>
         </h3>
         <p className="text-xs text-gray-500">
-          Click any preset to simulate logging in as different students with their own SRN:
+          Switch to any registered campus student profile:
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -226,6 +236,55 @@ export const StudentProfileView: React.FC = () => {
         </div>
       </div>
 
+      {/* Dedicated Space: Display Preferences & Canteen Staff Portal */}
+      <div className="bg-white rounded-3xl border border-red-900/10 p-6 space-y-4 shadow-xs">
+        <h3 className="font-display font-bold text-sm text-red-800">
+          Canteen Display & System Settings
+        </h3>
+
+        {/* Floating Food Toggle */}
+        <div className="p-3.5 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between">
+          <div>
+            <span className="font-bold text-xs text-gray-800 block">
+              Floating Food Characters
+            </span>
+            <span className="text-[11px] text-gray-500">
+              Animated burger, dosa, and samosa screensaver characters
+            </span>
+          </div>
+
+          <button
+            onClick={() => setFloatingFoodsEnabled(!floatingFoodsEnabled)}
+            className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              floatingFoodsEnabled
+                ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white shadow-xs'
+                : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+            }`}
+          >
+            {floatingFoodsEnabled ? 'ON' : 'OFF'}
+          </button>
+        </div>
+
+        {/* Canteen Staff Display Link */}
+        <div className="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-center justify-between">
+          <div>
+            <span className="font-bold text-xs text-amber-950 block">
+              Canteen Kitchen Display
+            </span>
+            <span className="text-[11px] text-amber-800">
+              Counter 1 & 2 Kanban order management for staff
+            </span>
+          </div>
+
+          <button
+            onClick={() => setViewMode('staff')}
+            className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black text-xs font-black shadow-xs"
+          >
+            Open Display
+          </button>
+        </div>
+      </div>
+
       {/* Canteen Information & Hours */}
       <div className="bg-white rounded-3xl border border-red-900/10 p-6 text-xs text-gray-600 space-y-2">
         <div className="flex items-center gap-2 font-bold text-red-800 text-sm">
@@ -239,9 +298,10 @@ export const StudentProfileView: React.FC = () => {
           <strong>Counter Pickup:</strong> Orders are prepared in the kitchen and called out at Counter 1 & Counter 2.
         </p>
         <p>
-          <strong>Receipt Validity:</strong> Active receipts remain valid for pickup for 15 minutes before expiring with automated simulated refunds.
+          <strong>Receipt Validity:</strong> Active receipts remain valid for pickup for 15 minutes before expiring with automated card refunds.
         </p>
       </div>
     </div>
   );
 };
+

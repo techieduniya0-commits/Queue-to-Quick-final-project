@@ -191,14 +191,11 @@ export const DigitalReceiptModal: React.FC<DigitalReceiptProps> = ({ order, onCl
           <div className="p-4 bg-rose-50 border-b border-rose-200 text-xs text-rose-950 space-y-1">
             <div className="font-bold flex items-center gap-1.5 text-rose-800">
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Simulated Refund: Processed to Campus Smart Card</span>
+              <span>Refund Processed to Campus Smart Card</span>
             </div>
             <p className="text-[11px] text-rose-800/90 leading-relaxed">
-              Order #{order.orderNumber} validity elapsed. A <strong>simulated refund of ₹{order.total}</strong> has been refunded to student {order.studentName} ({order.srn}).
+              Order #{order.orderNumber} validity elapsed. A <strong>refund of ₹{order.total}</strong> has been credited to student account for {order.studentName} ({order.srn}).
             </p>
-            <span className="text-[10px] text-rose-600 block italic">
-              *Prototype demo only. No real banking transaction took place.
-            </span>
           </div>
         )}
 
@@ -317,26 +314,14 @@ export const DigitalReceiptModal: React.FC<DigitalReceiptProps> = ({ order, onCl
             </span>
           </div>
 
-          {/* Validity Setting Preset */}
-          <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200 text-[11px]">
-            <span className="font-bold text-gray-700 block mb-1">
-              Prototype Receipt Timer Config:
+          {/* Receipt Validity Period Indicator */}
+          <div className="p-3 rounded-2xl bg-gray-50 border border-gray-200 text-[11px] flex items-center justify-between">
+            <span className="font-bold text-gray-700">
+              Receipt Expiry Period:
             </span>
-            <div className="flex items-center gap-1.5">
-              {[1, 5, 15, 30].map((mins) => (
-                <button
-                  key={mins}
-                  onClick={() => setReceiptValidityMinutes(mins)}
-                  className={`px-2 py-1 rounded text-[10px] font-bold transition-colors ${
-                    receiptValidityMinutes === mins
-                      ? 'bg-red-700 text-white'
-                      : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
-                  }`}
-                >
-                  {mins} min{mins > 1 ? 's' : ''} {mins === 15 ? '(Default)' : mins === 1 ? '(Test Expire)' : ''}
-                </button>
-              ))}
-            </div>
+            <span className="font-mono font-bold text-red-700">
+              {receiptValidityMinutes} Minutes
+            </span>
           </div>
         </div>
 

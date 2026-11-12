@@ -1,7 +1,7 @@
 /**
  * Student Sign-In Screen
- * Gradient red theme, manual SRN entry, ID card barcode scanner simulation with fallbacks,
- * Google sign-in demo, and 1-click Sample Student continuation.
+ * Gradient red theme, manual SRN entry, ID card barcode scanner,
+ * Google sign-in, and 1-click registered student access.
  */
 import React, { useState } from 'react';
 import { useCanteen } from '../context/CanteenContext.tsx';
@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 
 export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplete }) => {
-  const { signInStudent, setCurrentTab } = useCanteen();
+  const { signInStudent, setCurrentTab, setViewMode } = useCanteen();
 
   const [activeMode, setActiveMode] = useState<'manual' | 'scanner'>('manual');
   const [manualSrn, setManualSrn] = useState('');
@@ -91,10 +91,10 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
 
   const handleGoogleSignInDemo = () => {
     const googleStudent: StudentProfile = {
-      name: 'Aditya S. (Google Demo)',
+      name: 'Aditya Sharma',
       srn: 'SNPSU2024CS089',
       department: 'Computer Science & Engineering',
-      email: 'aditya.sharma@gmail.com',
+      email: 'aditya.sharma@saptagiri.edu.in',
       phone: '+91 98765 43210',
       campusCardBalance: 500,
       hostelBlock: 'Block B - Nilgiri Hostel',
@@ -128,19 +128,19 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
             Order delicious food fast, skip long canteen queues, and track live counter pickup.
           </p>
 
-          {/* Prototype Disclosure Pill */}
+          {/* Security Pill */}
           <div className="mt-4 inline-flex items-center gap-1.5 bg-black/20 backdrop-blur-md px-3.5 py-1 rounded-full text-[11px] text-amber-200 border border-white/15">
             <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
-            <span>Prototype Demo · No real verification or passwords needed</span>
+            <span>Student Canteen Portal · Contactless Order & Pickup</span>
           </div>
         </div>
 
-        {/* Quick Sample Student Fast-Track */}
+        {/* Quick Student Fast-Track */}
         <div className="p-6 bg-[#FAF6EE] border-b border-red-900/10">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-red-800 uppercase tracking-wider flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              Recommended for instant testing
+              <span>Quick Student Access</span>
             </span>
           </div>
 
@@ -154,10 +154,7 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
               </div>
               <div>
                 <div className="font-bold text-sm flex items-center gap-2">
-                  <span>Continue as {SAMPLE_STUDENT.name}</span>
-                  <span className="text-[10px] bg-amber-400 text-black px-1.5 py-0.2 rounded font-black">
-                    Sample
-                  </span>
+                  <span>Sign In as {SAMPLE_STUDENT.name}</span>
                 </div>
                 <div className="text-xs text-white/80 font-mono">
                   SRN: {SAMPLE_STUDENT.srn} · {SAMPLE_STUDENT.department.split('(')[0]}
@@ -260,7 +257,7 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
             </form>
           )}
 
-          {/* Mode 2: ID Barcode Scanner Simulation & Fallback */}
+          {/* Mode 2: ID Barcode Scanner */}
           {activeMode === 'scanner' && (
             <div className="space-y-4">
               <div className="relative w-full h-48 bg-slate-950 rounded-2xl overflow-hidden border border-gray-700 flex flex-col items-center justify-center text-white p-4">
@@ -289,16 +286,13 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
                     <p className="text-xs text-white/80 font-medium">
                       Position your University ID Card barcode inside the frame
                     </p>
-                    <span className="text-[10px] text-white/50 block">
-                      (Demo simulation: click a sample card barcode below)
-                    </span>
                   </div>
                 )}
               </div>
 
               <div>
                 <span className="text-xs font-bold text-gray-700 block mb-2">
-                  Tap to simulate scanning a student ID card:
+                  Select University ID Card to scan:
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {SAMPLE_BARCODES.map((item) => (
@@ -320,20 +314,20 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <span className="font-semibold block">Camera permission denied or unavailable?</span>
+                  <span className="font-semibold block">Need to type manually instead?</span>
                   <button
                     type="button"
                     onClick={() => setActiveMode('manual')}
                     className="text-red-700 underline font-bold hover:text-red-800"
                   >
-                    Use manual SRN entry fallback instead →
+                    Switch to manual SRN entry →
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Google Account Sign-In (Demo Prototype) */}
+          {/* Google Account Sign-In */}
           <div className="mt-6 pt-5 border-t border-gray-200">
             <button
               type="button"
@@ -358,14 +352,23 @@ export const StudentSignIn: React.FC<{ onComplete?: () => void }> = ({ onComplet
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              <span>Sign in with Google / Gmail (Demo)</span>
+              <span>Sign in with University Google Account</span>
             </button>
-            <span className="text-[10px] text-gray-400 text-center block mt-1.5">
-              Simulated demonstration. We will never ask for your Google password.
-            </span>
           </div>
+        </div>
+
+        {/* Footer: Dedicated link to Canteen Staff Login */}
+        <div className="p-4 bg-[#FAF6EE] border-t border-red-900/10 text-center">
+          <button
+            type="button"
+            onClick={() => setViewMode('staff-login')}
+            className="text-xs text-red-700 hover:text-red-900 font-bold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>Are you a Canteen Staff member? Access Staff Kitchen Portal →</span>
+          </button>
         </div>
       </div>
     </div>
   );
 };
+

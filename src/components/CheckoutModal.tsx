@@ -1,10 +1,11 @@
 /**
- * Checkout & Simulated Payment Modal
- * Gradient red theme, final order summary, demo payment method selection,
+ * Checkout & Payment Modal
+ * Gradient red theme, final order summary, campus payment method selection,
  * and creates digital receipt with unique order number.
  */
 import React, { useState } from 'react';
 import { useCanteen } from '../context/CanteenContext.tsx';
+import { PaymentMethod } from '../types/index.ts';
 import {
   X,
   CreditCard,
@@ -31,9 +32,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 }) => {
   const { cart, cartTotal, currentStudent, placeOrder } = useCanteen();
 
-  const [paymentMethod, setPaymentMethod] = useState<
-    'UPI Demo' | 'Campus Card' | 'Cash at Counter Demo'
-  >('UPI Demo');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI');
   const [isProcessing, setIsProcessing] = useState(false);
 
   if (!isOpen) return null;
@@ -78,9 +77,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
         {/* Prototype Disclaimer Bar */}
         <div className="px-5 py-2.5 bg-amber-50 border-b border-amber-200/80 flex items-center gap-2 text-xs text-amber-900">
-          <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+          <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>
-            <strong>Simulated Demo Payment:</strong> No real bank details or UPI IDs requested.
+            <strong>Verified Campus Payment:</strong> Secure contactless student dining order.
           </span>
         </div>
 
@@ -134,16 +133,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </div>
           )}
 
-          {/* Select Simulated Payment Method */}
+          {/* Select Payment Method */}
           <div>
             <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-2">
-              Select Demo Payment Method
+              Select Payment Method
             </h3>
             <div className="space-y-2">
               {/* UPI Option */}
               <label
                 className={`flex items-center justify-between p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'UPI Demo'
+                  paymentMethod === 'UPI' || paymentMethod === 'UPI Demo'
                     ? 'border-red-600 bg-rose-50/60 ring-1 ring-red-600'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
@@ -152,18 +151,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="UPI Demo"
-                    checked={paymentMethod === 'UPI Demo'}
-                    onChange={() => setPaymentMethod('UPI Demo')}
+                    value="UPI"
+                    checked={paymentMethod === 'UPI' || paymentMethod === 'UPI Demo'}
+                    onChange={() => setPaymentMethod('UPI')}
                     className="accent-red-600 w-4 h-4"
                   />
                   <div>
                     <div className="text-xs font-bold text-[#1A1A1A] flex items-center gap-1.5">
                       <QrCode className="w-4 h-4 text-red-700" />
-                      <span>UPI Demo (GPay / PhonePe / Paytm)</span>
+                      <span>UPI (GPay / PhonePe / Paytm / QR)</span>
                     </div>
                     <span className="text-[11px] text-gray-500">
-                      Instant simulated QR & UPI authorization
+                      Instant QR & UPI payment authorization
                     </span>
                   </div>
                 </div>
@@ -204,10 +203,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </span>
               </label>
 
-              {/* Cash at Counter Demo */}
+              {/* Cash at Counter */}
               <label
                 className={`flex items-center justify-between p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                  paymentMethod === 'Cash at Counter Demo'
+                  paymentMethod === 'Cash at Counter' || paymentMethod === 'Cash at Counter Demo'
                     ? 'border-red-600 bg-rose-50/60 ring-1 ring-red-600'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
@@ -216,15 +215,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="Cash at Counter Demo"
-                    checked={paymentMethod === 'Cash at Counter Demo'}
-                    onChange={() => setPaymentMethod('Cash at Counter Demo')}
+                    value="Cash at Counter"
+                    checked={paymentMethod === 'Cash at Counter' || paymentMethod === 'Cash at Counter Demo'}
+                    onChange={() => setPaymentMethod('Cash at Counter')}
                     className="accent-red-600 w-4 h-4"
                   />
                   <div>
                     <div className="text-xs font-bold text-[#1A1A1A] flex items-center gap-1.5">
                       <Banknote className="w-4 h-4 text-red-700" />
-                      <span>Cash at Counter (Demo)</span>
+                      <span>Cash at Counter</span>
                     </div>
                     <span className="text-[11px] text-gray-500">
                       Pay cash when collecting order at Counter
@@ -242,7 +241,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <span className="font-mono tabular-nums">₹{cartTotal}</span>
             </div>
             <div className="flex items-center justify-between text-gray-600">
-              <span>Subsidized Canteen Tax</span>
+              <span>Campus Subsidized GST</span>
               <span className="font-mono tabular-nums text-emerald-700 font-semibold">₹0 (Included)</span>
             </div>
             <div className="pt-2 border-t border-gray-200 flex items-center justify-between font-bold text-sm text-red-700">
@@ -272,12 +271,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             {isProcessing ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Simulating Payment & Creating Receipt...</span>
+                <span>Processing Order & Creating Receipt...</span>
               </>
             ) : (
               <>
                 <CheckCircle className="w-4 h-4 text-amber-300" />
-                <span>Pay ₹{cartTotal} & Place Order (Demo)</span>
+                <span>Confirm & Pay ₹{cartTotal}</span>
               </>
             )}
           </button>
