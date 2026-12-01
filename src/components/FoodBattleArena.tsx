@@ -45,11 +45,13 @@ const FIGHT_CUTOUTS: Record<string, string> = {
 interface FoodBattleArenaProps {
   orderNumber?: string;
   counterNumber?: string;
+  compact?: boolean;
 }
 
 export const FoodBattleArena: React.FC<FoodBattleArenaProps> = ({
   orderNumber,
   counterNumber,
+  compact = false,
 }) => {
   const [activePreset, setActivePreset] = useState(FIGHT_PRESETS[0]);
   const [clink, setClink] = useState(false);
@@ -71,31 +73,47 @@ export const FoodBattleArena: React.FC<FoodBattleArenaProps> = ({
   }, []);
 
   return (
-    <div className="w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-rose-950/90 text-white rounded-2xl p-3 sm:p-4 border border-red-800/40 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3 select-none">
+    <div
+      className={`w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-rose-950/90 text-white rounded-2xl p-3.5 sm:p-4 border border-red-800/40 shadow-md flex select-none gap-3 ${
+        compact
+          ? 'flex-col items-stretch'
+          : 'flex-col lg:flex-row items-center justify-between'
+      }`}
+    >
       {/* Waiting Status Info */}
-      <div className="flex items-center gap-3 shrink-0">
-        <div className="w-9 h-9 rounded-xl bg-amber-400 text-black flex items-center justify-center font-bold shadow-xs">
+      <div
+        className={`flex items-center gap-2.5 sm:gap-3 min-w-0 ${
+          compact ? 'w-full' : 'w-full lg:w-auto justify-center lg:justify-start'
+        }`}
+      >
+        <div className="w-9 h-9 rounded-xl bg-amber-400 text-black flex items-center justify-center font-bold shadow-xs shrink-0">
           <Clock className="w-4 h-4 animate-spin-slow" />
         </div>
-        <div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-amber-300">
+        <div className="min-w-0">
+          <div className="flex items-center flex-wrap gap-1.5">
+            <span className="text-xs font-bold text-amber-300 leading-snug">
               {orderNumber ? `Order #${orderNumber} Cooking` : 'Waiting Period Duel'}
             </span>
             {counterNumber && (
-              <span className="text-[10px] bg-black/40 text-amber-200 px-1.5 py-0.2 rounded font-mono">
+              <span className="text-[10px] bg-black/40 text-amber-200 px-1.5 py-0.5 rounded font-mono shrink-0">
                 {counterNumber}
               </span>
             )}
           </div>
-          <p className="text-[11px] text-white/70">
+          <p className="text-[11px] text-white/75 leading-snug mt-0.5">
             Pass the wait with a mini food fight!
           </p>
         </div>
       </div>
 
       {/* Mini Continuous Fighting Arena: Transparent Cutouts with Fork & Spoon (No White Background) */}
-      <div className="relative h-14 w-44 sm:w-56 flex items-center justify-between px-2.5 bg-black/40 rounded-xl border border-white/10 overflow-hidden">
+      <div
+        className={`relative shrink-0 flex items-center justify-between bg-black/45 rounded-xl border border-white/10 overflow-hidden ${
+          compact
+            ? 'h-16 w-full max-w-[272px] mx-auto px-3.5'
+            : 'h-14 w-full max-w-[232px] sm:w-56 px-2.5'
+        }`}
+      >
         {/* Left Fighter with Fork */}
         <div className="relative flex items-center animate-mini-fight-left shrink-0">
           <img
@@ -116,7 +134,9 @@ export const FoodBattleArena: React.FC<FoodBattleArenaProps> = ({
               <span className="text-xs font-black text-amber-300">💥</span>
             </div>
           ) : (
-            <span className="text-[10px] font-mono text-white/40 font-bold uppercase tracking-wider">vs</span>
+            <span className="text-[10px] font-mono text-white/45 font-bold uppercase tracking-wider">
+              vs
+            </span>
           )}
         </div>
 
@@ -135,15 +155,20 @@ export const FoodBattleArena: React.FC<FoodBattleArenaProps> = ({
       </div>
 
       {/* Simple Fight Switcher: Burger vs Samosa, Dosa vs Rice, Noodles vs Biryani */}
-      <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">
+      <div
+        className={`flex items-center gap-1.5 flex-wrap ${
+          compact ? 'justify-center' : 'justify-center lg:justify-end'
+        }`}
+      >
         {FIGHT_PRESETS.map((preset) => (
           <button
             key={preset.id}
+            type="button"
             onClick={() => setActivePreset(preset)}
-            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
               activePreset.id === preset.id
                 ? 'bg-amber-400 text-black shadow-xs font-black'
-                : 'bg-white/10 hover:bg-white/20 text-white/80 border border-white/10'
+                : 'bg-white/10 hover:bg-white/20 text-white/85 border border-white/10'
             }`}
           >
             {preset.label}
