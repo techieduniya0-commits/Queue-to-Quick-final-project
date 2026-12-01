@@ -1,0 +1,237 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUserFields(data) {
+      return data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.srn is string
+        && data.srn.size() >= 3 && data.srn.size() <= 32
+        && data.srn.matches('^[A-Z0-9\\-]+$')
+        && data.department is string
+        && data.department.size() >= 2 && data.department.size() <= 100
+        && data.phone is string
+        && data.phone.size() <= 30
+        && data.campusCardBalance is number
+        && data.campusCardBalance >= 0 && data.campusCardBalance <= 50000
+        && (!('hostelBlock' in data) || (data.hostelBlock is string && data.hostelBlock.size() <= 100))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserCreate(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'srn', 'department', 'phone',
+          'campusCardBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'srn', 'department', 'phone',
+          'campusCardBalance', 'hostelBlock', 'avatarUrl', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserFields(data);
+    }
+
+    function isValidUserUpdate(data) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'srn', 'department', 'phone',
+          'campusCardBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'srn', 'department', 'phone',
+          'campusCardBalance', 'hostelBlock', 'avatarUrl', 'createdAt', 'updatedAt'
+        ])
+        && isValidUserFields(data);
+    }
+
+    function isTerminalOrderStatus(status) {
+      return status in ['Collected', 'Expired', 'Refund simulated'];
+    }
+
+    function isValidOrderFields(data) {
+      return data.id is string
+        && data.id.size() >= 1 && data.id.size() <= 128
+        && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId is string
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.userId == request.auth.uid
+        && data.orderNumber is string
+        && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32
+        && data.orderNumber.matches('^[A-Z0-9\\-]+$')
+        && data.pickupCode is string
+        && data.pickupCode.size() >= 2 && data.pickupCode.size() <= 16
+        && data.pickupCode.matches('^[A-Z0-9\\-]+$')
+        && data.studentName is string
+        && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.srn is string
+        && data.srn.size() >= 3 && data.srn.size() <= 32
+        && data.srn.matches('^[A-Z0-9\\-]+$')
+        && data.department is string
+        && data.department.size() >= 2 && data.department.size() <= 100
+        && data.items is list
+        && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 50000
+        && data.tax is number && data.tax >= 0 && data.tax <= 10000
+        && data.total is number && data.total >= 0 && data.total <= 60000
+        && data.status in ['Paid', 'Preparing', 'Ready for pickup', 'Collected', 'Expired', 'Refund simulated']
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.expiresAt is number && data.expiresAt >= data.createdAtMs
+        && (!('collectedAt' in data) || (data.collectedAt is number && data.collectedAt >= data.createdAtMs))
+        && data.counterNumber is string
+        && data.counterNumber.size() >= 1 && data.counterNumber.size() <= 40
+        && data.paymentMethod in ['UPI', 'Campus Card', 'Cash at Counter']
+        && data.simulatedRefund is bool
+        && (!('specialInstructions' in data) || (data.specialInstructions is string && data.specialInstructions.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderCreate(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'orderNumber', 'pickupCode', 'studentName', 'srn',
+          'department', 'items', 'subtotal', 'tax', 'total', 'status',
+          'createdAtMs', 'expiresAt', 'counterNumber', 'paymentMethod',
+          'simulatedRefund', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'orderNumber', 'pickupCode', 'studentName', 'srn',
+          'department', 'items', 'subtotal', 'tax', 'total', 'status',
+          'createdAtMs', 'expiresAt', 'collectedAt', 'counterNumber',
+          'paymentMethod', 'simulatedRefund', 'specialInstructions',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidOrderFields(data);
+    }
+
+    function isValidOrderUpdate(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'orderNumber', 'pickupCode', 'studentName', 'srn',
+          'department', 'items', 'subtotal', 'tax', 'total', 'status',
+          'createdAtMs', 'expiresAt', 'counterNumber', 'paymentMethod',
+          'simulatedRefund', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'orderNumber', 'pickupCode', 'studentName', 'srn',
+          'department', 'items', 'subtotal', 'tax', 'total', 'status',
+          'createdAtMs', 'expiresAt', 'collectedAt', 'counterNumber',
+          'paymentMethod', 'simulatedRefund', 'specialInstructions',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidOrderFields(data);
+    }
+
+    // --- Collection: /users/{userId} (Strict PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserCreate(incoming())
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(userId)
+        && isValidUserUpdate(incoming())
+        && request.auth.uid == userId
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update student profile details
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'srn', 'department', 'phone', 'hostelBlock', 'avatarUrl', 'updatedAt'])
+          ||
+          // Action 2: Top up or adjust campus smart card balance
+          incoming().diff(existing()).affectedKeys().hasOnly(['campusCardBalance', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Collection: /orders/{orderId} (Owner-Scoped Orders) ---
+    match /orders/{orderId} {
+      allow get: if isSignedIn()
+        && isValidId(orderId)
+        && existing().userId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(orderId)
+        && isValidOrderCreate(incoming())
+        && incoming().id == orderId
+        && incoming().status == 'Paid'
+        && incoming().simulatedRefund == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerifiedEmail()
+        && isValidId(orderId)
+        && isValidOrderUpdate(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !isTerminalOrderStatus(existing().status)
+        && (
+          // Action 1: Advance fulfillment status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ||
+          // Action 2: Mark order collected with timestamp
+          (incoming().status == 'Collected' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'collectedAt', 'updatedAt']))
+          ||
+          // Action 3: Mark order expired or refund simulated
+          (incoming().status in ['Expired', 'Refund simulated'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'simulatedRefund', 'updatedAt']))
+        );
+
+      allow delete: if false;
+    }
+  }
+}

@@ -21,8 +21,36 @@ import {
   SAMPLE_STAFF,
   DEFAULT_RECEIPT_VALIDITY_MINUTES,
 } from '../data/menuData.ts';
+import {
+  User,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import {
+  auth,
+  db,
+  googleProvider,
+  OperationType,
+  handleFirestoreError,
+  clampString,
+  sanitizeId,
+  sanitizeCode,
+  normalizePaymentMethod,
+} from '../lib/firebase.ts';
 
-export type CanteenViewMode = 'student' | 'staff' | 'student-login' | 'staff-login' | '404';
+export type CanteenViewMode = 'landing' | 'student' | 'staff' | 'student-login' | 'staff-login' | '404';
 
 interface CanteenContextType {
   // Menu
@@ -38,8 +66,14 @@ interface CanteenContextType {
   isCartDrawerOpen: boolean;
   setIsCartDrawerOpen: (open: boolean) => void;
 
-  // Student auth
+  // Student & Firebase Google auth
   currentStudent: StudentProfile | null;
+  firebaseUser: User | null;
+  isAuthReady: boolean;
+  authLoading: boolean;
+  authError: string | null;
+  clearAuthError: () => void;
+  signInWithGoogle: () => Promise<boolean>;
   signInStudent: (student: StudentProfile) => void;
   signOutStudent: () => void;
 
@@ -118,7 +152,14 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   });
 
-  // View Mode: 'student' | 'staff' | 'student-login' | 'staff-login' | '404'
+  // Firebase Google Auth state
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [isAuthReady, setIsAuthReady] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const clearAuthError = useCallback(() => setAuthError(null), []);
+
+  // View Mode: 'landing' | 'student' | 'staff' | 'student-login' | 'staff-login' | '404'
   const [viewMode, setViewModeState] = useState<CanteenViewMode>(() => {
     if (typeof window !== 'undefined') {
       const path = window.location.pathname.toLowerCase();
@@ -127,8 +168,10 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (path === '/staff' || hash === '#staff') return 'staff';
       if (path === '/staff-login' || hash === '#staff-login') return 'staff-login';
       if (path === '/student-login' || hash === '#student-login') return 'student-login';
+      if (path === '/menu' || hash === '#menu' || hash === '#student') return 'student';
+      if (path === '/landing' || hash === '#landing') return 'landing';
     }
-    return 'student';
+    return 'landing';
   });
 
   const setViewMode = useCallback((mode: CanteenViewMode) => {
@@ -140,6 +183,7 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
         else if (mode === 'staff-login') window.location.hash = '#staff-login';
         else if (mode === 'student-login') window.location.hash = '#student-login';
         else if (mode === 'student') window.location.hash = '#menu';
+        else if (mode === 'landing') window.location.hash = '#landing';
       } catch {}
     }
   }, []);
@@ -152,7 +196,8 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
       else if (hash === '#staff') setViewModeState('staff');
       else if (hash === '#staff-login') setViewModeState('staff-login');
       else if (hash === '#student-login') setViewModeState('student-login');
-      else if (hash === '#student' || hash === '#menu' || hash === '') setViewModeState('student');
+      else if (hash === '#student' || hash === '#menu') setViewModeState('student');
+      else if (hash === '#landing' || hash === '') setViewModeState('landing');
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
@@ -389,20 +434,214 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [cart]
   );
 
-  // Student profile operations
-  const signInStudent = useCallback((student: StudentProfile) => {
-    setCurrentStudent(student);
+  // Sync Firebase Auth state & load/create Firestore user profile
+  const syncUserProfileWithFirestore = useCallback(async (user: User): Promise<StudentProfile> => {
+    const safeUid = sanitizeId(user.uid);
+    const userRef = doc(db, 'users', safeUid);
+    const path = `users/${safeUid}`;
+    const derivedSrn = sanitizeCode(`SNPSU${safeUid.slice(0, 6)}`, 32, 'SNPSU2024CS089');
+    const fallbackProfile: StudentProfile = {
+      name: clampString(user.displayName || 'Student Scholar', 100, 'Student Scholar'),
+      srn: derivedSrn,
+      department: 'Computer Science & Engineering',
+      email: clampString(user.email || 'student@saptagiri.edu.in', 160, 'student@saptagiri.edu.in'),
+      phone: clampString(user.phoneNumber || '+91 98765 43210', 30),
+      campusCardBalance: 500,
+      hostelBlock: 'Saptagiri University Campus',
+      avatarUrl: clampString(user.photoURL || '', 500) || undefined,
+    };
+
     try {
-      localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(student));
-    } catch {}
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        return {
+          name: typeof data.name === 'string' ? data.name : fallbackProfile.name,
+          srn: typeof data.srn === 'string' ? data.srn : fallbackProfile.srn,
+          department: typeof data.department === 'string' ? data.department : fallbackProfile.department,
+          email: typeof data.email === 'string' ? data.email : fallbackProfile.email,
+          phone: typeof data.phone === 'string' ? data.phone : fallbackProfile.phone,
+          campusCardBalance:
+            typeof data.campusCardBalance === 'number' ? data.campusCardBalance : fallbackProfile.campusCardBalance,
+          hostelBlock: typeof data.hostelBlock === 'string' ? data.hostelBlock : fallbackProfile.hostelBlock,
+          avatarUrl: typeof data.avatarUrl === 'string' ? data.avatarUrl : fallbackProfile.avatarUrl,
+        };
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, path);
+    }
+
+    if (user.emailVerified && user.email) {
+      try {
+        const createPayload: Record<string, unknown> = {
+          uid: safeUid,
+          name: fallbackProfile.name,
+          email: fallbackProfile.email,
+          srn: fallbackProfile.srn,
+          department: fallbackProfile.department,
+          phone: fallbackProfile.phone,
+          campusCardBalance: fallbackProfile.campusCardBalance,
+          hostelBlock: fallbackProfile.hostelBlock || 'Saptagiri University Campus',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (fallbackProfile.avatarUrl) {
+          createPayload.avatarUrl = fallbackProfile.avatarUrl;
+        }
+        await setDoc(userRef, createPayload);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, path);
+      }
+    }
+
+    return fallbackProfile;
   }, []);
 
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setFirebaseUser(user);
+      if (user) {
+        try {
+          const profile = await syncUserProfileWithFirestore(user);
+          setCurrentStudent(profile);
+          try {
+            localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(profile));
+          } catch {}
+        } catch (err) {
+          console.error('Failed to sync user profile:', err);
+        }
+      }
+      setIsAuthReady(true);
+    });
+
+    return () => unsubscribe();
+  }, [syncUserProfileWithFirestore]);
+
+  // Real-time Firestore orders listener for signed-in Google users
+  useEffect(() => {
+    if (!isAuthReady || !firebaseUser) return;
+
+    const ordersQuery = query(
+      collection(db, 'orders'),
+      where('userId', '==', firebaseUser.uid)
+    );
+
+    const unsubscribe = onSnapshot(
+      ordersQuery,
+      (snapshot) => {
+        const remoteOrders: Order[] = snapshot.docs.map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            id: typeof d.id === 'string' ? d.id : docSnap.id,
+            orderNumber: typeof d.orderNumber === 'string' ? d.orderNumber : 'QTQ-0000',
+            pickupCode: typeof d.pickupCode === 'string' ? d.pickupCode : 'A-01',
+            studentName: typeof d.studentName === 'string' ? d.studentName : 'Student',
+            srn: typeof d.srn === 'string' ? d.srn : 'SNPSU2024CS089',
+            department: typeof d.department === 'string' ? d.department : 'Engineering',
+            items: Array.isArray(d.items) ? d.items : [],
+            subtotal: typeof d.subtotal === 'number' ? d.subtotal : 0,
+            tax: typeof d.tax === 'number' ? d.tax : 0,
+            total: typeof d.total === 'number' ? d.total : 0,
+            status: d.status as OrderStatus,
+            createdAt: typeof d.createdAtMs === 'number' ? d.createdAtMs : Date.now(),
+            expiresAt: typeof d.expiresAt === 'number' ? d.expiresAt : Date.now() + 900000,
+            collectedAt: typeof d.collectedAt === 'number' ? d.collectedAt : undefined,
+            counterNumber: typeof d.counterNumber === 'string' ? d.counterNumber : 'Counter 1',
+            paymentMethod: (d.paymentMethod as PaymentMethod) || 'UPI',
+            simulatedRefund: Boolean(d.simulatedRefund),
+            specialInstructions:
+              typeof d.specialInstructions === 'string' ? d.specialInstructions : undefined,
+          };
+        });
+
+        if (remoteOrders.length > 0) {
+          setOrders((prev) => {
+            const remoteIds = new Set(remoteOrders.map((r) => r.id));
+            const localOnly = prev.filter((p) => !remoteIds.has(p.id));
+            const merged = sanitizeOrderImages([...remoteOrders, ...localOnly]).sort(
+              (a, b) => b.createdAt - a.createdAt
+            );
+            try {
+              localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(merged));
+            } catch {}
+            return merged;
+          });
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'orders');
+      }
+    );
+
+    return () => unsubscribe();
+  }, [isAuthReady, firebaseUser]);
+
+  // Real Google Authentication via Firebase popup
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+      const profile = await syncUserProfileWithFirestore(user);
+      setCurrentStudent(profile);
+      try {
+        localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(profile));
+      } catch {}
+      setViewMode('student');
+      setCurrentTab('menu');
+      return true;
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Sign-in window was closed before completing Google authentication.');
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError('Popup was blocked by your browser. Please allow popups and try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setAuthError('This domain is not yet authorized in Firebase Auth settings.');
+      } else {
+        setAuthError('Unable to sign in with Google right now. Please try again.');
+      }
+      console.error('Google Sign-In error:', error);
+      return false;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [syncUserProfileWithFirestore, setViewMode]);
+
+  // Student profile operations
+  const signInStudent = useCallback(
+    (student: StudentProfile) => {
+      setCurrentStudent(student);
+      try {
+        localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(student));
+      } catch {}
+
+      if (auth.currentUser && auth.currentUser.emailVerified) {
+        const safeUid = sanitizeId(auth.currentUser.uid);
+        const userRef = doc(db, 'users', safeUid);
+        const clampedBalance = Math.min(50000, Math.max(0, Number(student.campusCardBalance) || 0));
+        updateDoc(userRef, {
+          campusCardBalance: clampedBalance,
+          updatedAt: serverTimestamp(),
+        }).catch((err) => {
+          console.warn('Skipped Firestore balance sync:', err);
+        });
+      }
+    },
+    []
+  );
+
   const signOutStudent = useCallback(() => {
+    if (auth.currentUser) {
+      firebaseSignOut(auth).catch((err) => console.error('Firebase signOut error:', err));
+    }
     setCurrentStudent(null);
+    setViewMode('landing');
     try {
       localStorage.removeItem(STUDENT_STORAGE_KEY);
     } catch {}
-  }, []);
+  }, [setViewMode]);
 
   // Staff profile operations
   const signInStaff = useCallback((staff: StaffProfile) => {
@@ -467,6 +706,44 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
         broadcastOrders(nextOrders);
         return nextOrders;
       });
+
+      // Persist order to Firestore if signed in with verified Google account
+      if (auth.currentUser && auth.currentUser.emailVerified && newOrder.items.length > 0) {
+        const safeOrderId = sanitizeId(newOrder.id);
+        const safeUid = sanitizeId(auth.currentUser.uid);
+        const orderRef = doc(db, 'orders', safeOrderId);
+        const firestorePayload: Record<string, unknown> = {
+          id: safeOrderId,
+          userId: safeUid,
+          orderNumber: sanitizeCode(newOrder.orderNumber, 32, 'QTQ-1000'),
+          pickupCode: sanitizeCode(newOrder.pickupCode, 16, 'A-10'),
+          studentName: clampString(newOrder.studentName, 100, 'Student'),
+          srn: sanitizeCode(newOrder.srn, 32, 'SNPSU2024CS089'),
+          department: clampString(newOrder.department, 100, 'Engineering'),
+          items: newOrder.items.slice(0, 20),
+          subtotal: Math.min(50000, Math.max(0, newOrder.subtotal)),
+          tax: Math.min(10000, Math.max(0, newOrder.tax)),
+          total: Math.min(60000, Math.max(0, newOrder.total)),
+          status: 'Paid',
+          createdAtMs: newOrder.createdAt,
+          expiresAt: newOrder.expiresAt,
+          counterNumber: clampString(newOrder.counterNumber, 40, 'Counter 1'),
+          paymentMethod: normalizePaymentMethod(newOrder.paymentMethod),
+          simulatedRefund: false,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+        if (newOrder.specialInstructions) {
+          firestorePayload.specialInstructions = clampString(newOrder.specialInstructions, 200);
+        }
+        setDoc(orderRef, firestorePayload).catch((error) => {
+          try {
+            handleFirestoreError(error, OperationType.CREATE, `orders/${safeOrderId}`);
+          } catch (e) {
+            console.error(e);
+          }
+        });
+      }
 
       // Clear cart and set active order
       clearCart();
@@ -595,6 +872,12 @@ export const CanteenProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isCartDrawerOpen,
         setIsCartDrawerOpen,
         currentStudent,
+        firebaseUser,
+        isAuthReady,
+        authLoading,
+        authError,
+        clearAuthError,
+        signInWithGoogle,
         signInStudent,
         signOutStudent,
         currentStaff,

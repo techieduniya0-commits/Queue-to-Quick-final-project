@@ -188,7 +188,7 @@ export const NotFoundView: React.FC = () => {
       {/* Footer */}
       <footer className="w-full max-w-5xl mx-auto pt-6 border-t border-red-900/10 text-center text-xs text-gray-500 relative z-10">
         <p>
-          {APP_TITLE} · {UNIVERSITY_NAME} · Food Court Block B
+          {APP_TITLE} · {UNIVERSITY_NAME} · Food Court Block C
         </p>
       </footer>
     </div>

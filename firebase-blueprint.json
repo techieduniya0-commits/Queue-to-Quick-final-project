@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile linked to Firebase Google Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the student.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email address.",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "srn": {
+          "type": "string",
+          "description": "University Student Registration Number.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "department": {
+          "type": "string",
+          "description": "Academic department or branch.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number.",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "campusCardBalance": {
+          "type": "number",
+          "description": "Campus smart card wallet balance in INR."
+        },
+        "hostelBlock": {
+          "type": "string",
+          "description": "Optional hostel block or residence.",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "avatarUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional Google profile photo URL.",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "srn",
+        "department",
+        "phone",
+        "campusCardBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CanteenOrder": {
+      "title": "CanteenOrder",
+      "description": "Student canteen food order with live status tracking.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique order document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student who placed the order.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Human-readable order code such as QTQ-4104.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "pickupCode": {
+          "type": "string",
+          "description": "Short counter pickup code such as C-24.",
+          "minLength": 2,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Name of the student.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "srn": {
+          "type": "string",
+          "description": "Student Registration Number.",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "department": {
+          "type": "string",
+          "description": "Student department.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered menu items (1 to 20 items)."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Order subtotal in INR."
+        },
+        "tax": {
+          "type": "number",
+          "description": "Order tax in INR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Order total in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Paid",
+            "Preparing",
+            "Ready for pickup",
+            "Collected",
+            "Expired",
+            "Refund simulated"
+          ],
+          "description": "Current fulfillment status of the order."
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Client display timestamp in ms."
+        },
+        "expiresAt": {
+          "type": "number",
+          "description": "Receipt expiry timestamp in ms."
+        },
+        "collectedAt": {
+          "type": "number",
+          "description": "Optional pickup completion timestamp in ms."
+        },
+        "counterNumber": {
+          "type": "string",
+          "description": "Assigned pickup counter.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "UPI",
+            "Campus Card",
+            "Cash at Counter"
+          ],
+          "description": "Selected payment method."
+        },
+        "simulatedRefund": {
+          "type": "boolean",
+          "description": "Whether an expiry refund was simulated."
+        },
+        "specialInstructions": {
+          "type": "string",
+          "description": "Optional kitchen preparation note.",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "orderNumber",
+        "pickupCode",
+        "studentName",
+        "srn",
+        "department",
+        "items",
+        "subtotal",
+        "tax",
+        "total",
+        "status",
+        "createdAtMs",
+        "expiresAt",
+        "counterNumber",
+        "paymentMethod",
+        "simulatedRefund",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private student profile documents strictly accessible only by the owning authenticated user."
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/CanteenOrder"
+      },
+      "description": "Student canteen orders scoped by userId for cross-session persistence."
+    }
+  }
+}

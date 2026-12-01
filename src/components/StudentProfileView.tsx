@@ -28,6 +28,9 @@ import {
 export const StudentProfileView: React.FC = () => {
   const {
     currentStudent,
+    firebaseUser,
+    signInWithGoogle,
+    authLoading,
     signInStudent,
     signOutStudent,
     orders,
@@ -73,9 +76,18 @@ export const StudentProfileView: React.FC = () => {
       <div className="bg-white rounded-3xl border border-red-900/10 overflow-hidden shadow-sm">
         <div className="bg-gradient-to-r from-red-800 via-red-700 to-rose-700 p-6 text-white flex items-center justify-between shadow-inner">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-2xl border border-white/20">
-              {currentStudent.name.charAt(0)}
-            </div>
+            {currentStudent.avatarUrl ? (
+              <img
+                src={currentStudent.avatarUrl}
+                alt={currentStudent.name}
+                referrerPolicy="no-referrer"
+                className="w-16 h-16 rounded-2xl object-cover border border-white/30 shadow-sm"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center font-bold text-2xl border border-white/20">
+                {currentStudent.name.charAt(0)}
+              </div>
+            )}
             <div>
               <span className="text-[10px] font-bold tracking-widest text-amber-200 uppercase block">
                 {UNIVERSITY_NAME}
@@ -85,6 +97,7 @@ export const StudentProfileView: React.FC = () => {
               </h1>
               <span className="font-mono text-xs text-amber-200">
                 SRN: {currentStudent.srn}
+                {firebaseUser ? ' · Google Verified' : ''}
               </span>
             </div>
           </div>
@@ -196,6 +209,28 @@ export const StudentProfileView: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Google Account Sync Card */}
+      {!firebaseUser && (
+        <div className="bg-white rounded-3xl border border-red-900/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+          <div>
+            <h3 className="font-display font-bold text-sm text-red-800">
+              Connect Google Account
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Sign in with Google to save your student profile and order history in Cloud Firestore.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => signInWithGoogle()}
+            disabled={authLoading}
+            className="px-4 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            {authLoading ? 'Connecting...' : 'Sign in with Google'}
+          </button>
+        </div>
+      )}
 
       {/* Switch Student Account Presets */}
       <div className="bg-white rounded-3xl border border-red-900/10 p-6 space-y-3 shadow-xs">

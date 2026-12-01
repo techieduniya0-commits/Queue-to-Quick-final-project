@@ -53,11 +53,9 @@ export const Header: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* Left: Exact University Canteen Logo & Brand */}
         <div
-          onClick={() => {
-            setViewMode('student');
-            setCurrentTab('menu');
-          }}
+          onClick={() => setViewMode('landing')}
           className="flex items-center gap-3 sm:gap-4 cursor-pointer group select-none shrink-0"
+          title="Return to Landing Page"
         >
           <div className="relative w-11 h-11 sm:w-13 sm:h-13 rounded-xl overflow-hidden shadow-sm border border-red-900/15 bg-[#001D4A] p-0.5 flex items-center justify-center transition-transform group-hover:scale-105">
             <img
@@ -258,9 +256,18 @@ export const Header: React.FC = () => {
               className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-rose-600 text-white hover:from-red-800 hover:to-rose-700 transition-all shadow-xs"
               title="Student Profile"
             >
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold text-xs uppercase text-white">
-                {currentStudent.name.charAt(0)}
-              </div>
+              {currentStudent.avatarUrl ? (
+                <img
+                  src={currentStudent.avatarUrl}
+                  alt={currentStudent.name}
+                  referrerPolicy="no-referrer"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-cover border border-white/30"
+                />
+              ) : (
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold text-xs uppercase text-white">
+                  {currentStudent.name.charAt(0)}
+                </div>
+              )}
               <div className="hidden lg:flex flex-col text-left">
                 <span className="text-xs font-bold leading-tight truncate max-w-[110px]">
                   {currentStudent.name}

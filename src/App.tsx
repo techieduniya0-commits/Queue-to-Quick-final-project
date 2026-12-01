@@ -23,6 +23,8 @@ import { DigitalReceiptModal } from './components/DigitalReceiptModal.tsx';
 import { StaffDisplay } from './components/StaffDisplay.tsx';
 import { FloatingFoodCharacters } from './components/FloatingFoodCharacters.tsx';
 import { FoodBurstCelebration } from './components/FoodBurstCelebration.tsx';
+import { LandingPage } from './components/LandingPage.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { UNIVERSITY_NAME, CANTEEN_LOGO_PATH, APP_TITLE } from './data/menuData.ts';
 import { ShieldCheck, MonitorPlay, Compass } from 'lucide-react';
 
@@ -40,6 +42,11 @@ const AppContent: React.FC = () => {
     burstOrder,
     clearFoodBurst,
   } = useCanteen();
+
+  // 0. Scroll-Animated Landing Page with Google Authentication
+  if (viewMode === 'landing') {
+    return <LandingPage />;
+  }
 
   // 1. Dedicated 404 Error Page
   if (viewMode === '404') {
@@ -116,6 +123,13 @@ const AppContent: React.FC = () => {
 
           <div className="flex items-center gap-4 text-xs font-semibold">
             <button
+              onClick={() => setViewMode('landing')}
+              className="hover:text-red-700 transition-colors"
+            >
+              Landing Page
+            </button>
+            <span className="text-gray-300">·</span>
+            <button
               onClick={() => {
                 setViewMode('student');
                 setCurrentTab('menu');
@@ -144,7 +158,7 @@ const AppContent: React.FC = () => {
 
           <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
             <ShieldCheck className="w-3.5 h-3.5 text-red-600" />
-            <span>Official Campus Canteen System · Food Court Block B</span>
+            <span>Official Campus Canteen System · Food Court Block C</span>
           </div>
         </div>
       </footer>
@@ -154,8 +168,10 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <CanteenProvider>
-      <AppContent />
-    </CanteenProvider>
+    <ErrorBoundary>
+      <CanteenProvider>
+        <AppContent />
+      </CanteenProvider>
+    </ErrorBoundary>
   );
 }

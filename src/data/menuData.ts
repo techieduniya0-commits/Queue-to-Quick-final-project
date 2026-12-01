@@ -6,7 +6,7 @@ import { MenuItem, StudentProfile, Order } from '../types/index.ts';
 
 export const UNIVERSITY_NAME = 'Saptagiri NPS University';
 export const APP_TITLE = 'Queue to Quick';
-export const CANTEEN_LOCATION = 'Central Campus Canteen · Food Court Block B';
+export const CANTEEN_LOCATION = 'Central Campus Canteen · Food Court Block C';
 export const CANTEEN_LOGO_PATH = '/assets/aistudio/WhatsApp_Image_2026-11-07_at_16.47.37_adcabf28.jpeg';
 
 export const DEFAULT_RECEIPT_VALIDITY_MINUTES = 15;
